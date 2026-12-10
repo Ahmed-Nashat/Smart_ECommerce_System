@@ -143,4 +143,51 @@ public class ProductBST {
         }
         return Integer.compare(a.getProductId(), b.getProductId());
     }
+    /**
+     * Stores the matching node's Product reference, deletes it from the tree,
+     * updates its price, and inserts it again so insert() orders it properly.
+     * Returns false if target is null, not found, or newPrice is invalid.
+     */
+    public boolean updateProductPrice(Product target, int newPrice) {
+        if (target == null || newPrice <= 0) {
+            return false;
+        }
+
+        BSTNode nodeToEdit = findNode(target);
+        if (nodeToEdit == null) {
+            return false;
+        }
+
+        // 1. Store the node's product data and current price
+        Product product = nodeToEdit.product;
+        int previousPrice = product.getPrice();
+
+        // 2. Remove the node from its old position
+        if (!delete(product)) {
+            return false;
+        }
+
+        // 3. Apply the new price and re-insert using insert()'s ordering logic
+        product.updatePrice(newPrice);
+        if (!insert(product)) {
+            // Roll back if reinsertion fails
+            product.updatePrice(previousPrice);
+            insert(product);
+            return false;
+        }
+
+        return true;
+    }
+
+    private BSTNode findNode(Product target) {
+        BSTNode current = root;
+        while (current != null) {
+            int order = compare(target, current.product);
+            if (order == 0) {
+                return current;
+            }
+            current = order < 0 ? current.left : current.right;
+        }
+        return null;
+    }
 }

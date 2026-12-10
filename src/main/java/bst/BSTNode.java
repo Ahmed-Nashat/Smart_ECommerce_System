@@ -3,9 +3,9 @@ package bst;
 import models.Product;
 
 public class BSTNode {
-    public Product product;
-    public BSTNode left;
-    public BSTNode right;
+    protected Product product;
+    protected BSTNode left;
+    protected BSTNode right;
 
     public BSTNode(Product product) {
         this.product = product;
