@@ -4,7 +4,7 @@ public class Product {
     private final int productId;
     private final String name;
     private final String category;
-    private int price;
+    private final int price;
     private int stock;
 
     public Product(int productId, String name, String category, int price, int stock) {
@@ -48,13 +48,6 @@ public class Product {
 
     public int getStock() {
         return stock;
-    }
-
-    public void updatePrice(int newPrice) {
-        if (newPrice <= 0) {
-            throw new IllegalArgumentException("price must be a positive number");
-        }
-        price = newPrice;
     }
 
     public void updateStock(int newStockCount) {

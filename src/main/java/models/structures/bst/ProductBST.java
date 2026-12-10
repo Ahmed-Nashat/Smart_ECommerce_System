@@ -1,11 +1,10 @@
-package bst;
+package models.structures.bst;
 
 import models.Product;
 
 /**
  * Binary search tree of products, ordered by price (ascending) and then by productId (ascending).
- * Do not change the price or ID of a product while it is in the tree.
- * To reprice one: delete it, update the price, then insert it again.
+ * Use updateProductPrice to replace an entry at a different price.
  */
 public class ProductBST {
     private BSTNode root;
@@ -144,9 +143,8 @@ public class ProductBST {
         return Integer.compare(a.getProductId(), b.getProductId());
     }
     /**
-     * Stores the matching node's Product reference, deletes it from the tree,
-     * updates its price, and inserts it again so insert() orders it properly.
-     * Returns false if target is null, not found, or newPrice is invalid.
+     * Replaces the matching entry with a product at the new price.
+     * Returns false if the target is missing, the price is invalid, or the new key already exists.
      */
     public boolean updateProductPrice(Product target, int newPrice) {
         if (target == null || newPrice <= 0) {
@@ -158,25 +156,18 @@ public class ProductBST {
             return false;
         }
 
-        // 1. Store the node's product data and current price
         Product product = nodeToEdit.product;
-        int previousPrice = product.getPrice();
+        if (newPrice == product.getPrice()) {
+            return true;
+        }
 
-        // 2. Remove the node from its old position
-        if (!delete(product)) {
+        Product repricedProduct = new Product(product.getProductId(), product.getName(),
+                product.getCategory(), newPrice, product.getStock());
+        if (findNode(repricedProduct) != null) {
             return false;
         }
 
-        // 3. Apply the new price and re-insert using insert()'s ordering logic
-        product.updatePrice(newPrice);
-        if (!insert(product)) {
-            // Roll back if reinsertion fails
-            product.updatePrice(previousPrice);
-            insert(product);
-            return false;
-        }
-
-        return true;
+        return delete(product) && insert(repricedProduct);
     }
 
     private BSTNode findNode(Product target) {
