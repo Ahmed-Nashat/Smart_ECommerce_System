@@ -1,20 +1,31 @@
+package bst;
+
 import models.Product;
 
 /**
- * Binary search tree of products, ordered by price and then by productId.
+ * Binary search tree of products, ordered by price (ascending) and then by productId (ascending).
  * Do not change the price or ID of a product while it is in the tree.
- * To reprice one: delete it, change the price, then insert it again.
+ * To reprice one: delete it, update the price, then insert it again.
  */
 public class ProductBST {
     private BSTNode root;
+    private int size;
 
     public boolean isEmpty() {
         return root == null;
     }
 
+    public int size() {
+        return size;
+    }
+
+    public BSTNode getRoot() {
+        return root;
+    }
+
     /**
      * Inserts the product.
-     * Returns false if it is null or the same (price, productId) is already present.
+     * Returns false if it is null or a product with the same (price, productId) is already present.
      */
     public boolean insert(Product product) {
         if (product == null) {
@@ -22,6 +33,7 @@ public class ProductBST {
         }
         if (root == null) {
             root = new BSTNode(product);
+            size++;
             return true;
         }
 
@@ -34,12 +46,14 @@ public class ProductBST {
             if (order < 0) {
                 if (current.left == null) {
                     current.left = new BSTNode(product);
+                    size++;
                     return true;
                 }
                 current = current.left;
             } else {
                 if (current.right == null) {
                     current.right = new BSTNode(product);
+                    size++;
                     return true;
                 }
                 current = current.right;
@@ -52,7 +66,7 @@ public class ProductBST {
      * Returns false if it is null or not found.
      */
     public boolean delete(Product product) {
-        if (product == null) {
+        if (product == null || root == null) {
             return false;
         }
 
@@ -70,8 +84,8 @@ public class ProductBST {
             return false;
         }
 
-        // Two children: move the in-order successor's product reference up,
-        // then remove the successor node, which has no left child.
+        // Two children: replace product with in-order successor's product,
+        // then unlink the successor node (which has at most a right child).
         if (current.left != null && current.right != null) {
             BSTNode successorParent = current;
             BSTNode successor = current.right;
@@ -84,7 +98,7 @@ public class ProductBST {
             current = successor;
         }
 
-        // Leaf or one child: link the parent straight to the child (or null).
+        // Leaf or one child: attach child directly to parent (or root).
         BSTNode child = current.left != null ? current.left : current.right;
         if (parent == null) {
             root = child;
@@ -93,6 +107,8 @@ public class ProductBST {
         } else {
             parent.right = child;
         }
+
+        size--;
         return true;
     }
 
@@ -120,8 +136,8 @@ public class ProductBST {
         return current.product;
     }
 
-    private static int compare(Product a, Product b) {
-        int byPrice = Double.compare(a.getPrice(), b.getPrice());
+    public static int compare(Product a, Product b) {
+        int byPrice = Integer.compare(a.getPrice(), b.getPrice());
         if (byPrice != 0) {
             return byPrice;
         }

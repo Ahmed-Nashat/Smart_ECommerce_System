@@ -1,11 +1,13 @@
+package bst;
+
 import models.Product;
 
 public class BSTNode {
-    Product product;
-    BSTNode left;
-    BSTNode right;
+    public Product product;
+    public BSTNode left;
+    public BSTNode right;
 
-    BSTNode(Product product) {
+    public BSTNode(Product product) {
         this.product = product;
     }
 }
