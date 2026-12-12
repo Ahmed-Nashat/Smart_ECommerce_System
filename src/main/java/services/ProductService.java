@@ -1,13 +1,10 @@
 package services;
 
 import models.Product;
-
-// TODO: adjust these imports to the real packages of the other modules (check src/main/java).
-import structures.OrderQueue;
-import structures.ProductBST;
-import structures.ProductHashTable;
-import structures.ProductIdGenerator;
-import structures.ShoppingCart;
+import models.structures.bst.BSTNode;
+import models.structures.bst.ProductBST;
+import structures.hashtable.ProductHashTable;
+import structures.hashtable.ProductIdGenerator;
 
 /**
  * Member 09 - Product & inventory management.
@@ -17,31 +14,32 @@ import structures.ShoppingCart;
  *
  * Every operation validates first and mutates second, so an invalid or rejected
  * operation leaves the store in its previous valid state.
- *
- * Assumed contracts from the other modules (agree them with the team leader):
- *   ProductBST        : void insert(Product p);  boolean delete(int price, int productId);  void display();
- *   ProductHashTable  : void insert(Product p);  Product lookup(int productId);
- *                       boolean delete(int productId);  int count();
- *   ProductIdGenerator: int nextId();            // starts at 1001, never reuses
- *   ShoppingCart      : boolean containsProduct(int productId);
- *   OrderQueue        : boolean containsProduct(int productId);
  */
 public class ProductService {
 
+    /** Hook for checking whether a product ID is referenced by another module (e.g. cart or order queue). */
+    public interface ProductUsageCheck {
+        boolean containsProduct(int productId);
+    }
+
     private final ProductBST bst;
     private final ProductHashTable hashTable;
-    private final ProductIdGenerator idGenerator;
-    private final ShoppingCart cart;
-    private final OrderQueue orderQueue;
+    private final ProductUsageCheck cartCheck;
+    private final ProductUsageCheck orderCheck;
+
+    public ProductService(ProductBST bst, ProductHashTable hashTable) {
+        this(bst, hashTable, null, null);
+    }
 
     public ProductService(ProductBST bst, ProductHashTable hashTable,
-                          ProductIdGenerator idGenerator,
-                          ShoppingCart cart, OrderQueue orderQueue) {
+                          ProductUsageCheck cartCheck, ProductUsageCheck orderCheck) {
+        if (bst == null || hashTable == null) {
+            throw new IllegalArgumentException("BST and hash table must not be null.");
+        }
         this.bst = bst;
         this.hashTable = hashTable;
-        this.idGenerator = idGenerator;
-        this.cart = cart;
-        this.orderQueue = orderQueue;
+        this.cartCheck = cartCheck != null ? cartCheck : id -> false;
+        this.orderCheck = orderCheck != null ? orderCheck : id -> false;
     }
 
     /** Adds a product. The ID is generated only after all inputs are valid. */
@@ -59,7 +57,7 @@ public class ProductService {
             throw new IllegalArgumentException("Stock cannot be negative.");
         }
 
-        Product product = new Product(idGenerator.nextId(), name.trim(), category.trim(), price, stock);
+        Product product = new Product(ProductIdGenerator.generateId(), name.trim(), category.trim(), price, stock);
         bst.insert(product);
         hashTable.insert(product);
         return product;
@@ -72,23 +70,22 @@ public class ProductService {
     public void removeProduct(int productId) {
         Product product = requireProduct(productId);
 
-        if (cart.containsProduct(productId)) {
+        if (cartCheck.containsProduct(productId)) {
             throw new IllegalStateException(
                 "Cannot remove product " + productId + ": it is in the shopping cart.");
         }
-        if (orderQueue.containsProduct(productId)) {
+        if (orderCheck.containsProduct(productId)) {
             throw new IllegalStateException(
                 "Cannot remove product " + productId + ": it is in a pending order.");
         }
 
-        // BST is keyed by (price, id), so delete using the product's current price.
-        bst.delete(product.getPrice(), product.getProductId());
+        bst.delete(product);
         hashTable.delete(productId);
     }
 
     /**
-     * Changes the price. The BST node is deleted using the OLD key and
-     * re-inserted using the NEW key, so the tree order is preserved.
+     * Changes the price. Since Product.price is immutable, a new Product instance is created
+     * and both the BST and hash table are updated to reference that same instance.
      */
     public void updatePrice(int productId, int newPrice) {
         Product product = requireProduct(productId);
@@ -96,12 +93,19 @@ public class ProductService {
             throw new IllegalArgumentException("Price must be a positive whole number.");
         }
         if (newPrice == product.getPrice()) {
-            return; // nothing to change
+            return;
         }
 
-        bst.delete(product.getPrice(), product.getProductId()); // old key
-        product.updatePrice(newPrice);                          // shared object: hash table sees it too
-        bst.insert(product);                                    // new key
+        Product updated = new Product(
+                product.getProductId(),
+                product.getName(),
+                product.getCategory(),
+                newPrice,
+                product.getStock()
+        );
+        bst.delete(product);
+        bst.insert(updated);
+        hashTable.insert(updated);
     }
 
     /** Sets the stock to a new absolute value (zero is allowed, negative is not). */
@@ -110,7 +114,7 @@ public class ProductService {
         if (newStock < 0) {
             throw new IllegalArgumentException("Stock cannot be negative.");
         }
-        product.updateStock(newStock); // no BST change needed: stock is not part of the key
+        product.updateStock(newStock);
     }
 
     /** Number of products in the catalog. */
@@ -118,12 +122,26 @@ public class ProductService {
         return hashTable.count();
     }
 
-    /** Displays the catalog (BST structure). */
+    /** Displays the catalog in ascending price order. */
     public void display() {
-        bst.display();
+        if (bst.isEmpty()) {
+            System.out.println("Catalog is empty.");
+            return;
+        }
+        displayInOrder(bst.getRoot());
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private void displayInOrder(BSTNode node) {
+        if (node == null) {
+            return;
+        }
+        displayInOrder(node.getLeft());
+        System.out.println(node.getProduct());
+        System.out.println("---");
+        displayInOrder(node.getRight());
+    }
 
     private Product requireProduct(int productId) {
         Product product = hashTable.lookup(productId);
