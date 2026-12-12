@@ -1,7 +1,7 @@
 package structures.bst;
 
 import models.Product;
-import models.structures.bst.BSTNode;
+
 
 public class BSTSearch {
     private BSTNode root;

@@ -1,8 +1,8 @@
 package services;
 
 import models.Product;
-import models.structures.bst.BSTNode;
-import models.structures.bst.ProductBST;
+import structures.bst.BSTNode;
+import structures.bst.ProductBST;
 import structures.hashtable.ProductHashTable;
 
 public class ProductServiceTest {
