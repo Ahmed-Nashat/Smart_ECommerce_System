@@ -6,18 +6,8 @@ import models.structures.bst.ProductBST;
 import structures.hashtable.ProductHashTable;
 import structures.hashtable.ProductIdGenerator;
 
-/**
- * Member 09 - Product & inventory management.
- *
- * Adds, removes and updates products through the BST and the hash table so that
- * both structures always reference the SAME Product object and stay synchronized.
- *
- * Every operation validates first and mutates second, so an invalid or rejected
- * operation leaves the store in its previous valid state.
- */
 public class ProductService {
 
-    /** Hook for checking whether a product ID is referenced by another module (e.g. cart or order queue). */
     public interface ProductUsageCheck {
         boolean containsProduct(int productId);
     }
@@ -42,7 +32,6 @@ public class ProductService {
         this.orderCheck = orderCheck != null ? orderCheck : id -> false;
     }
 
-    /** Adds a product. The ID is generated only after all inputs are valid. */
     public Product addProduct(String name, String category, int price, int stock) {
         if (isBlank(name)) {
             throw new IllegalArgumentException("Product name cannot be empty.");
@@ -63,10 +52,6 @@ public class ProductService {
         return product;
     }
 
-    /**
-     * Removes a product from both structures.
-     * Rejected if the product is in the cart or in a pending order.
-     */
     public void removeProduct(int productId) {
         Product product = requireProduct(productId);
 
@@ -83,10 +68,6 @@ public class ProductService {
         hashTable.delete(productId);
     }
 
-    /**
-     * Changes the price. Since Product.price is immutable, a new Product instance is created
-     * and both the BST and hash table are updated to reference that same instance.
-     */
     public void updatePrice(int productId, int newPrice) {
         Product product = requireProduct(productId);
         if (newPrice <= 0) {
@@ -108,7 +89,6 @@ public class ProductService {
         hashTable.insert(updated);
     }
 
-    /** Sets the stock to a new absolute value (zero is allowed, negative is not). */
     public void updateStock(int productId, int newStock) {
         Product product = requireProduct(productId);
         if (newStock < 0) {
@@ -117,12 +97,10 @@ public class ProductService {
         product.updateStock(newStock);
     }
 
-    /** Number of products in the catalog. */
     public int count() {
         return hashTable.count();
     }
 
-    /** Displays the catalog in ascending price order. */
     public void display() {
         if (bst.isEmpty()) {
             System.out.println("Catalog is empty.");
@@ -130,8 +108,6 @@ public class ProductService {
         }
         displayInOrder(bst.getRoot());
     }
-
-    // ---------------------------------------------------------------- helpers
 
     private void displayInOrder(BSTNode node) {
         if (node == null) {
