@@ -1,36 +1,29 @@
-/**
- * Member 08 - Customer catalog service.
- * Connects browse, search and recommendation to the BST / hash table APIs
- * and records successful ID lookups in the recent stack.
- *
- * ASSUMED CONTRACTS (agree on these with Members 02-05 and adjust if names differ):
- *   Product            : getProductId(), getName(), getCategory(), getPrice(), getStock()
- *   ProductHashTable   : Product search(int productId)            -> null if not found
- *   BSTTraversal       : Product[] inorder()                       (ascending price)
- *                        Product[] reverseInorder()                (descending price)
- *   BSTSearch          : Product[] searchPrice(int price)
- *                        Product[] searchRange(int min, int max)
- *                        Product   findClosest(int budget)         -> null if empty
- *                        Product[] topKCheapest(int k)
- *                        Product[] topKExpensive(int k)
- * Arrays are returned instead of lists because built-in collections are forbidden.
- */
+package services;
+
+import models.Product;
+import structures.bst.BSTSearch;
+import structures.hashtable.ProductHashTable;
+import structures.stack.RecentStack;
+
 public class CustomerCatalogService {
 
+    public interface CatalogTraversal {
+        Product[] inorder();
+        Product[] reverseInorder();
+    }
+
     private final ProductHashTable hashTable;
-    private final BSTTraversal traversal;
+    private final CatalogTraversal traversal;
     private final BSTSearch search;
     private final RecentStack recent;
 
-    public CustomerCatalogService(ProductHashTable hashTable, BSTTraversal traversal,
+    public CustomerCatalogService(ProductHashTable hashTable, CatalogTraversal traversal,
                                   BSTSearch search, RecentStack recent) {
         this.hashTable = hashTable;
         this.traversal = traversal;
         this.search = search;
         this.recent = recent;
     }
-
-    //  Browse
 
     public void browseAscending() {
         System.out.println("=== Products by price (low to high) ===");
@@ -42,11 +35,8 @@ public class CustomerCatalogService {
         printProducts(traversal.reverseInorder());
     }
 
-    // Search
-
-    /** Lookup by ID via the hash table. Only a successful lookup is recorded in history. */
     public Product viewProductById(int productId) {
-        Product p = hashTable.search(productId);
+        Product p = hashTable.lookup(productId);
         if (p == null) {
             System.out.println("Product " + productId + " not found.");
             return null;
@@ -69,8 +59,6 @@ public class CustomerCatalogService {
         System.out.println("=== Products priced " + min + " to " + max + " (inclusive) ===");
         printProducts(search.searchRange(min, max));
     }
-
-    // Recommendations
 
     public void recommendClosest(int budget) {
         if (budget <= 0) {
@@ -101,15 +89,12 @@ public class CustomerCatalogService {
         printProducts(search.topKExpensive(k));
     }
 
-    //  Recent history
-
-    /** Newest first; IDs whose product was deleted are skipped. */
     public void showRecentHistory() {
         System.out.println("=== Recently viewed (newest first) ===");
         int shown = 0;
         for (int i = 0; i < recent.count(); i++) {
-            Product p = hashTable.search(recent.getAt(i));
-            if (p == null) continue; // deleted product
+            Product p = hashTable.lookup(recent.getAt(i));
+            if (p == null) continue;
             System.out.println("  " + (++shown) + ". " + format(p));
         }
         if (shown == 0) System.out.println("  (nothing to show)");
@@ -118,8 +103,6 @@ public class CustomerCatalogService {
     public int count() { return recent.count(); }
 
     public void display() { showRecentHistory(); }
-
-    //  Helpers
 
     private void printProducts(Product[] products) {
         if (products == null || products.length == 0) {

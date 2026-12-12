@@ -1,4 +1,5 @@
-/** Standalone test for RecentStack - run: javac RecentStack.java RecentStackTest.java && java RecentStackTest */
+package structures.stack;
+
 public class RecentStackTest {
     static int failed = 0;
     static void check(String name, boolean ok) {
@@ -16,12 +17,13 @@ public class RecentStackTest {
         check("peek = newest", s.peek() == 1010);
         check("getAt(0)=newest, getAt(9)=oldest", s.getAt(0) == 1010 && s.getAt(9) == 1001);
 
-        s.push(2000); // overflow: clear first, then push
+        s.push(2000);
         check("overflow clears then pushes", s.count() == 1 && s.peek() == 2000);
 
         s.push(2001);
         check("pop returns newest", s.pop() == 2001 && s.count() == 1);
         s.display();
         System.out.println(failed == 0 ? "ALL PASSED" : failed + " FAILED");
+        System.exit(failed == 0 ? 0 : 1);
     }
 }
