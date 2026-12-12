@@ -1,4 +1,4 @@
-package models.structures.bst;
+package structures.bst;
 
 import models.Product;
 
