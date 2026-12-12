@@ -1,9 +1,16 @@
 package structures.hashtable;
 
 public class ProductIdGenerator {
-    private static int nextId = 1001;
+    public static final int START_ID = 1001;
+    private int currentId;
 
-    public static int generateId() {
-        return nextId++;
+    public ProductIdGenerator() {
+        this.currentId = START_ID;
+    }
+
+    public int nextId() {
+        int id = currentId;
+        currentId++;
+        return id;
     }
 }
