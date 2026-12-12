@@ -3,94 +3,100 @@ package structures.hashtable;
 import models.Product;
 
 public class ProductHashTable {
-    private static final int BUCKETS = 11;
-    private HashNode[] table;
-    private int size;
+    public static final int BUCKET_COUNT = 11;
+
+    private final HashNode[] table;
+    private int totalProducts;
 
     public ProductHashTable() {
-        table = new HashNode[BUCKETS];
-        size = 0;
+        this.table = new HashNode[BUCKET_COUNT];
+        this.totalProducts = 0;
     }
 
-    private int getHash(int productId) {
-        return Math.abs(productId) % BUCKETS;
+    private int hash(int productId) {
+        return Math.floorMod(productId, BUCKET_COUNT);
     }
 
-    public void insert(Product product) {
-        int index = getHash(product.getProductId());
-        HashNode newNode = new HashNode(product);
-        
-        if (table[index] == null) {
-            table[index] = newNode;
-        } else {
-            HashNode current = table[index];
-            while (current.next != null) {
-                if (current.product.getProductId() == product.getProductId()) {
-                    current.product = product; 
-                    return;
-                }
-                current = current.next;
-            }
-            if (current.product.getProductId() == product.getProductId()) {
-                current.product = product;
-                return;
-            }
-            current.next = newNode;
+    public boolean insert(Product product) {
+        if (product == null) {
+            return false;
         }
-        size++;
+
+        int id = product.getProductId();
+        int bucketIndex = hash(id);
+        HashNode curr = table[bucketIndex];
+
+        while (curr != null) {
+            if (curr.productId == id) {
+                curr.product = product;
+                return true;
+            }
+            curr = curr.next;
+        }
+
+        table[bucketIndex] = new HashNode(id, product, table[bucketIndex]);
+        totalProducts++;
+        return true;
     }
 
     public Product lookup(int productId) {
-        int index = getHash(productId);
-        HashNode current = table[index];
-        
-        while (current != null) {
-            if (current.product.getProductId() == productId) {
-                return current.product;
+        int bucketIndex = hash(productId);
+        HashNode curr = table[bucketIndex];
+
+        while (curr != null) {
+            if (curr.productId == productId) {
+                return curr.product;
             }
-            current = current.next;
+            curr = curr.next;
         }
+
         return null;
     }
 
-    public boolean delete(int productId) {
-        int index = getHash(productId);
-        HashNode current = table[index];
-        HashNode previous = null;
+    public Product delete(int productId) {
+        int bucketIndex = hash(productId);
+        HashNode curr = table[bucketIndex];
+        HashNode prev = null;
 
-        while (current != null) {
-            if (current.product.getProductId() == productId) {
-                if (previous == null) {
-                    table[index] = current.next;
+        while (curr != null) {
+            if (curr.productId == productId) {
+                Product removed = curr.product;
+                if (prev == null) {
+                    table[bucketIndex] = curr.next;
                 } else {
-                    previous.next = current.next;
+                    prev.next = curr.next;
                 }
-                size--;
-                return true;
+                totalProducts--;
+                return removed;
             }
-            previous = current;
-            current = current.next;
+            prev = curr;
+            curr = curr.next;
         }
-        return false;
+
+        return null;
     }
 
     public int count() {
-        return size;
+        return totalProducts;
     }
 
     public void display() {
-        for (int i = 0; i < BUCKETS; i++) {
-            System.out.print("Bucket " + i + ": ");
-            HashNode current = table[i];
-            if (current == null) {
-                System.out.println("Empty");
-            } else {
-                while (current != null) {
-                    System.out.print("[" + current.product.getProductId() + " - " + current.product.getName() + "] -> ");
-                    current = current.next;
-                }
+        System.out.println("Total products: " + totalProducts);
+        for (int i = 0; i < BUCKET_COUNT; i++) {
+            System.out.print("[" + i + "] -> ");
+            HashNode curr = table[i];
+            if (curr == null) {
                 System.out.println("null");
+                continue;
             }
+            while (curr != null) {
+                System.out.print("(ID=" + curr.productId + ", " + curr.product + ")");
+                if (curr.next != null) {
+                    System.out.print(" -> ");
+                }
+                curr = curr.next;
+            }
+            System.out.println();
         }
     }
 }
