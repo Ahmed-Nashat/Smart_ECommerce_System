@@ -14,6 +14,7 @@ public class ProductService {
 
     private final ProductBST bst;
     private final ProductHashTable hashTable;
+    private final ProductIdGenerator idGenerator;
     private final ProductUsageCheck cartCheck;
     private final ProductUsageCheck orderCheck;
 
@@ -28,6 +29,7 @@ public class ProductService {
         }
         this.bst = bst;
         this.hashTable = hashTable;
+        this.idGenerator = new ProductIdGenerator();
         this.cartCheck = cartCheck != null ? cartCheck : id -> false;
         this.orderCheck = orderCheck != null ? orderCheck : id -> false;
     }
@@ -46,7 +48,7 @@ public class ProductService {
             throw new IllegalArgumentException("Stock cannot be negative.");
         }
 
-        Product product = new Product(ProductIdGenerator.generateId(), name.trim(), category.trim(), price, stock);
+        Product product = new Product(idGenerator.nextId(), name.trim(), category.trim(), price, stock);
         bst.insert(product);
         hashTable.insert(product);
         return product;
